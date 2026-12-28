@@ -106,3 +106,7 @@ This skill is inspired by *Clean Code: A Handbook of Agile Software Craftsmanshi
 - **AI helped to make it.** AI agents wrote the files from the book and then compared them with it. If you find a mistake, [open an issue](https://github.com/rwitesh/clean-code-skill/issues).
 
 This is an unofficial project. The authors and the publisher of the book did not make it or approve it.
+
+## License
+
+[MIT](LICENSE). You can use, change, and share this skill if you keep the copyright notice.
