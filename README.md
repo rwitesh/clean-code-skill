@@ -2,32 +2,25 @@
 
 A skill that helps AI coding agents write, review, and refactor code that people can read and change.
 
-The ideas come from the book *Clean Code* by Robert C. Martin. The skill works with Claude Code, Codex, Cursor, Gemini CLI, GitHub Copilot, and other agents that support skills. You can use it with any programming language.
+The ideas come from the book *Clean Code* by Robert C. Martin. The skill works with any AI coding agent that supports skills, and with any programming language.
 
 ## Install
 
-You need [Node.js](https://nodejs.org) 22.20 or newer. Open a terminal in your project folder. Then run the command for your agent.
+You need [Node.js](https://nodejs.org) 22.20 or newer.
 
-| Agent | Command |
-|---|---|
-| Claude Code | `npx skills add rwitesh/clean-code-skill -a claude-code` |
-| Codex | `npx skills add rwitesh/clean-code-skill -a codex` |
-| Cursor | `npx skills add rwitesh/clean-code-skill -a cursor` |
-| Gemini CLI | `npx skills add rwitesh/clean-code-skill -a gemini-cli` |
-| GitHub Copilot | `npx skills add rwitesh/clean-code-skill -a github-copilot` |
-| OpenCode | `npx skills add rwitesh/clean-code-skill -a opencode` |
-| Windsurf | `npx skills add rwitesh/clean-code-skill -a windsurf` |
-| Cline | `npx skills add rwitesh/clean-code-skill -a cline` |
+1. Open a terminal in your project folder.
+2. Run this command:
 
-If your agent is not in this table, run this command and select your agent from the list:
+   ```bash
+   npx skills add rwitesh/clean-code-skill
+   ```
 
-```bash
-npx skills add rwitesh/clean-code-skill
-```
+3. Select your agent from the list.
+4. Start a new session in your agent.
 
-These commands install the skill for one project. To install it for all your projects, add `-g` to the end of the command.
+This installs the skill for one project. To install it for all your projects, add `-g` to the end of the command.
 
-The commands use the open-source [skills](https://github.com/vercel-labs/skills) tool, which supports many more agents.
+The command uses the open-source [skills](https://github.com/vercel-labs/skills) tool.
 
 ### Install without Node.js
 
@@ -37,16 +30,8 @@ The commands use the open-source [skills](https://github.com/vercel-labs/skills)
    git clone https://github.com/rwitesh/clean-code-skill.git
    ```
 
-2. Copy the `skills/clean-code` folder into the skills folder of your project:
-
-   | Agent | Skills folder |
-   |---|---|
-   | Claude Code | `.claude/skills/` |
-   | The other agents in the table above | `.agents/skills/` |
-
-3. Make sure that this file exists: `.claude/skills/clean-code/SKILL.md` or `.agents/skills/clean-code/SKILL.md`.
-
-After you install the skill, start a new session in your agent.
+2. Copy the `skills/clean-code` folder into the skills folder of your agent. Many agents use `.agents/skills/` in your project. If your agent uses a different folder, its documentation gives the name.
+3. Start a new session in your agent.
 
 ## Use
 
@@ -56,7 +41,7 @@ Ask your agent in normal words:
 - "This function is too long. Clean it up."
 - "Refactor this module, but do not change what it does."
 
-The agent reads the description of the skill and decides when to use it. To make sure that the agent uses it, give its name: "Use the clean-code skill to review this file." In Claude Code, you can also type `/clean-code`.
+The agent reads the description of the skill and decides when to use it. To make sure that the agent uses it, give its name: "Use the clean-code skill to review this file."
 
 ## How it works
 
