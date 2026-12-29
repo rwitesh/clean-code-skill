@@ -2,8 +2,6 @@
 
 Read this when designing a class, record or DTO, adding getters and setters, choosing between polymorphism and a switch over types, or reviewing long chains of member access.
 
-Lines starting `Judgment:` are this skill's own notes, not the book's.
-
 ## Contents
 
 - Core distinction
@@ -14,7 +12,6 @@ Lines starting `Judgment:` are this skill's own notes, not the book's.
 - Data transfer objects
 - Active Record
 - Refactoring safely
-- Checklist
 
 ## Core distinction (Ch. 6)
 
@@ -27,7 +24,7 @@ Lines starting `Judgment:` are this skill's own notes, not the book's.
 | Expensive to add | A new operation (every type changes) | A new type (every operation changes) |
 | Law of Demeter | Applies | Does not apply |
 
-Decide which one you are building before you write it. Most problems in this area come from not deciding. Neither is better in general: "everything should be an object" is not a goal.
+Decide which one you are building before you write it. A muddle of the two is a sign that nobody decided. Neither is better in general: "everything should be an object" is not a goal.
 
 ## Data abstraction (Ch. 6)
 
@@ -101,11 +98,11 @@ function wordCount(node: Node): number {
 
 How to spot the wrong choice:
 
-- **Same switch on type in many functions, and new types keep arriving:** move the behaviour into the types.
+- **Same switch on type in many functions `[G23]`, and new types keep arriving:** move the behaviour into the types.
 - **Every new feature adds one method to every class in a hierarchy:** consider plain data with functions outside it.
 - **Visitor over a hierarchy that never gains types:** plain data with pattern matching is probably simpler. (Our addition.)
 
-Judgment: the book predates widespread sealed types and exhaustive matching in mainstream languages. With discriminated unions, sealed classes or Rust enums, the compiler can list every place to update when a type is added, so the data-and-functions side is safer than the book's `instanceof` example suggests. Turn on exhaustiveness checks and avoid a catch-all `default`, which silences them.
+Judgment: the book predates widespread sealed types and exhaustive matching in mainstream languages. With discriminated unions, sealed classes or Rust enums, the compiler can list every place to update when a type is added, so the data-and-functions side is safer than the book's `instanceof` example suggests. Turn on exhaustiveness checks and avoid a catch-all `default`, which silences them. A single switch in one place needs no hierarchy either way.
 
 ## Law of Demeter (Ch. 6)
 
@@ -128,7 +125,7 @@ Long chains through objects are called train wrecks `[G36]`. Work through these 
 2. **Are the links objects with behaviour?** Then the caller knows too much. Go on to the fix.
 3. **Accessors on plain data?** Frameworks often force getters onto data types. Judge by whether the type has behaviour, not by the syntax.
 
-Splitting a chain into local variables makes it easier to read and debug, but the caller still knows the whole path. It is not a fix for the coupling.
+Splitting a chain into local variables makes it easier to read and debug, but the caller still knows the whole path. The book still recommends it as better style, but it does not fix the coupling.
 
 ### Fixing it: tell, don't ask
 
@@ -217,17 +214,3 @@ This section is our guidance for agents, not the book's.
 - Before removing a getter or setter, search for reflective use: serializers, ORMs, templates, dependency injection and mocks may need it.
 - Changing public fields or accessors on a published type is a breaking change. Add the new operation, move callers over, then remove the old one if that is in scope.
 - Do not convert between polymorphism and switches just for style. Do it when the change at hand is hard because of the current shape.
-
-## Checklist
-
-- [ ] Can I say whether each type is an object or a data structure?
-- [ ] Do an object's methods express domain meaning rather than mirror its fields?
-- [ ] Does every getter and setter have a real caller or framework need?
-- [ ] Are values that must change together changed by a single operation?
-- [ ] Did I choose polymorphism or data-plus-functions according to which axis is likely to grow?
-- [ ] If I switch over types, does the compiler or a test catch a missing case?
-- [ ] Does each method talk only to its direct collaborators, apart from plain data and fluent APIs?
-- [ ] Where I removed a chain, did I move the intent, rather than add a pass-through accessor?
-- [ ] Are there no types that mix business rules with unrestricted setters?
-- [ ] Are boundary types free of business rules and converted at the edge?
-- [ ] Do business rules live outside persistence records, or follow a deliberate framework convention?

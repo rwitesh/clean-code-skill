@@ -1,13 +1,12 @@
 # Errors and Boundaries
 
-Read this when writing or reviewing error handling, null/absent values, or code that touches a third-party library, another team's API, or an API that does not exist yet. Based on *Clean Code* Ch. 7-8. Lines starting `Judgment:` are this skill's notes, not the book's.
+Read this when writing or reviewing error handling, null/absent values, or code that touches a third-party library, another team's API, or an API that does not exist yet. Based on *Clean Code* Ch. 7-8.
 
 ## Contents
 
 - Errors: separate handling from logic; scope first; exceptions vs return codes; checked exceptions; context; classify by caller; special cases; null out; null in
 - Mapping to Go, Rust and TypeScript
-- Boundaries: contain foreign types; wrap; learning and boundary tests; APIs that don't exist yet
-- Checklist
+- Boundaries: wrap foreign types; learning and boundary tests; APIs that don't exist yet
 
 ## Keep error handling separate from the main logic (Ch. 7)
 
@@ -110,7 +109,8 @@ class SmsSender {
       await this.vendor.dispatch({ msisdn: to.e164, text: body });
     } catch (cause) {
       if (isInvalidRecipient(cause)) throw new SmsRejected(`recipient refused by carrier`, { cause });
-      throw new SmsUnavailable(`sending SMS failed`, { cause });
+      if (isVendorFailure(cause)) throw new SmsUnavailable(`sending SMS failed`, { cause });
+      throw cause;   // our own bug: don't disguise it as an outage
     }
   }
 }
@@ -149,7 +149,7 @@ Judgment: the danger is *untracked* null. `Optional`, `Option<T>`, Kotlin/Swift 
 ## Don't pass null (Ch. 7)
 
 **Rule:** Treat null arguments as forbidden by default, except where an external API requires them.
-**Why:** The callee has no good response. Throwing a different exception or asserting documents the problem but still fails at runtime.
+**Why:** The book ranks this as worse than returning null, because the callee has no good response. Throwing a different exception or asserting documents the problem but still fails at runtime.
 **Spot it:** Calls like `render(doc, null, null, true)`; functions that open with a stack of null guards for internal callers.
 **Fix:** Forbid null arguments by convention, so any null argument is a bug to fix at the caller.
 
@@ -182,12 +182,12 @@ type RedeemResult =
 // Expected outcomes are in the type; a lost database connection still throws.
 ```
 
-## Contain foreign interfaces (Ch. 8)
+## Wrap foreign interfaces (Ch. 7-8)
 
-**Rule:** Keep a third-party or very general type inside the class, or small family of classes, that uses it. Don't take it or return it in public APIs.
-**Why:** Providers design for breadth and you need something narrow. A broad type lets any holder misuse it, and its changes reach everywhere it was passed.
-**Spot it:** The same cast, key lookup or parsing at many call sites; raw maps, SDK responses or ORM rows crossing modules; a vendor import in dozens of files.
-**Fix:** Wrap it in a domain type exposing only the operations you need, which is also where business rules can be enforced.
+**Rule:** Let as little code as possible touch a third-party or very general type, and keep it out of public APIs. Depend on an interface you control.
+**Why:** Providers design for breadth and you need something narrow. A broad type lets any holder misuse it, and its changes reach everywhere it was passed. Behind a wrapper there is one place to change on upgrade, and tests can fake it.
+**Spot it:** The same cast, key lookup or parsing at many call sites; raw maps, SDK responses or ORM rows crossing modules; a vendor import in dozens of files; tests that patch vendor internals.
+**Fix:** Wrap it in a domain type exposing only the operations you need, which is also where business rules can be enforced. For a service, use a thin wrapper or an Adapter and translate data and errors there, as `SmsSender` does above.
 
 ```typescript
 // Before: every holder can clear it or insert junk, and must know the key format
@@ -204,13 +204,6 @@ class FeatureFlags {
 ```
 
 Judgment: the book itself says not to wrap every map. A local collection or a private field needs nothing. Skip wrappers for stable, ubiquitous things (standard library types, your web framework inside its own handlers) and spend them on volatile, awkward or hard-to-test dependencies. A wrapper that mirrors the vendor API method for method isolates nothing.
-
-## Wrap third-party APIs behind something you own (Ch. 7-8)
-
-**Rule:** Depend on an interface you control and touch the vendor in as few places as possible.
-**Why:** One place to change on upgrade or replacement, easy faking in tests, and an API in your own vocabulary.
-**Spot it:** Business logic that builds vendor request objects; tests that patch vendor internals; vendor names in domain code.
-**Fix:** Use a thin wrapper, or an Adapter that converts the interface you want into the one provided. Translate data and errors there.
 
 ## Learn an API through tests (Ch. 8)
 
@@ -254,18 +247,3 @@ func (f fixedTax) Quote(context.Context, Basket, Region) (Money, error) { return
 ```
 
 Judgment: keep the wished-for interface small, and expect to revise it. Details such as latency, batching and partial failure often don't fit the first guess.
-
-## Checklist
-
-- [ ] Can the main path be read without wading through failure handling?
-- [ ] Is every failure impossible to miss (raised, or a value the caller must handle)?
-- [ ] Is state consistent and are resources released if any step fails?
-- [ ] Does each error name the operation, the key identifiers and the cause?
-- [ ] Do error types match distinctions that callers actually act on?
-- [ ] Are ordinary "missing" cases handled by the provider and not by catch blocks?
-- [ ] Do functions return empty collections or explicit optionals, never surprise nulls?
-- [ ] Are null arguments absent from internal calls, and is outside input validated at the edge?
-- [ ] Does the error style match the language's idiom and the surrounding code?
-- [ ] Are vendor types and vendor errors confined to a wrapper or adapter?
-- [ ] Does any test exercise the real dependency in the way production uses it?
-- [ ] Does each wrapper earn its place by narrowing, translating or isolating something?

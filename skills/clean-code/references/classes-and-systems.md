@@ -1,6 +1,6 @@
 # Classes and Systems
 
-Read this when designing, splitting or reviewing classes and modules, wiring dependencies, choosing architecture, or judging whether a design is simple enough. Based on *Clean Code* Ch. 10-12. Lines starting `Judgment:` are this skill's notes, not the book's.
+Read this when designing, splitting or reviewing classes and modules, wiring dependencies, choosing architecture, or judging whether a design is simple enough. Based on *Clean Code* Ch. 10-12.
 
 "Class" also covers modules, packages and structs with methods. The rules about responsibility and dependency apply without inheritance.
 
@@ -9,13 +9,12 @@ Read this when designing, splitting or reviewing classes and modules, wiring dep
 - Classes (Ch. 10): layout and encapsulation; responsibility; cohesion; extension; dependency inversion
 - Systems (Ch. 11): construction vs use; factories; injection; cross-cutting concerns; growth; decisions and standards; domain languages
 - Simple design (Ch. 12): the four rules in order; tests; duplication; expression; minimal parts
-- Checklist
 
 ## Lay classes out top-down and keep them closed (Ch. 10)
 
-**Rule:** Put constants first, then fields, then public methods, each followed by the private helpers it uses. Keep fields and helpers private.
+**Rule:** Put constants first, then fields, then public methods, each near the private helpers it uses. Keep fields and helpers private.
 **Why:** The reader meets the important parts first, and private details stay free to change.
-**Spot it:** Public mutable fields; helpers far from their only caller; members made public "for the tests".
+**Spot it:** Public mutable fields; members made public "for the tests".
 **Fix:** Reorder and narrow visibility. The book lets a test justify slightly wider access, but only after looking for a way to keep the member private.
 
 Judgment: the ordering is a Java convention; follow the language's formatter and the file's existing order. Wanting to test a private method usually means it belongs in its own unit with a public interface.
@@ -79,7 +78,7 @@ class ShareLink {
 
 Do this in small steps under tests that capture current behaviour, running them after each one. It is a restructuring, not a rewrite.
 
-Judgment: the book moves locals into fields to avoid long parameter lists. That creates hidden inputs and ordering between methods, and shared static state is unsafe under concurrency. Prefer passing values explicitly, or grouping them in a small immutable object, and use fields for state that really outlives one call.
+Judgment: the book moves locals into fields to avoid long parameter lists, then splits the class once cohesion drops. The step in between creates hidden inputs and ordering between methods, and shared static state is unsafe under concurrency. Prefer passing values explicitly, or grouping them in a small immutable object, and use fields for state that really outlives one call.
 
 ## Organise so new features mostly add code (Ch. 10)
 
@@ -98,7 +97,7 @@ final class PdfExport implements ExportFormat { /* page layout lives here */ }
 
 **When not to:** the book is explicit that a class which is logically complete, with no change in prospect, should be left alone. The trigger is actually having to open the class.
 
-Judgment: a single exhaustive `switch` or `match` over a closed set is fine, and in Rust, Kotlin, Swift or TypeScript the compiler lists what to update. Polymorphism suits growing sets of variants; pattern matching suits stable variants with growing operations. Prefer interfaces, composition or plain functions to the base-class hierarchy the book uses.
+Judgment: for closed sets of variants, exhaustive matching may suit better; see `objects-and-data.md`. Prefer interfaces, composition or plain functions to the base-class hierarchy the book uses.
 
 ## Depend on abstractions at volatile points (Ch. 10)
 
@@ -115,6 +114,7 @@ type Forecaster interface {
 type IrrigationPlanner struct{ forecast Forecaster }
 
 func NewIrrigationPlanner(f Forecaster) *IrrigationPlanner { return &IrrigationPlanner{forecast: f} }
+
 // The test passes a stub that always returns 0.8.
 ```
 
@@ -214,7 +214,7 @@ Judgment: many practitioners put clarity ahead of removing duplication, especial
 ### 1. Make it verifiable
 
 **Rule:** Have tests that run all the time and pass.
-**Why:** A system you can't verify shouldn't ship. Pressure to be testable also pushes toward small classes and loose coupling.
+**Why:** A system you can't verify arguably shouldn't ship. Pressure to be testable also pushes toward small classes and loose coupling.
 **Spot it:** "Hard to test" given as the reason for no test.
 **Fix:** Treat that difficulty as a design fault: split responsibilities or inject the dependency.
 
@@ -232,7 +232,7 @@ def close_month(ledger, apply_local_rules):
     return post(adjusted)
 ```
 
-Judgment: code that looks alike but changes for different reasons is not duplication. Merging it couples unrelated things and leads to flag parameters. If unsure, wait for a third case.
+Code that only looks alike is a different matter; see `functions.md`.
 
 ### 3. Express intent
 
@@ -247,18 +247,3 @@ Judgment: code that looks alike but changes for different reasons is not duplica
 **Why:** SRP and deduplication can be overdone, and each part adds something to learn.
 **Spot it:** An interface for every class by policy; data and behaviour always split by decree; one-line classes that only forward calls.
 **Fix:** Inline what isn't earning its place. This rule ranks last, so never use it to justify duplication, obscurity or missing tests.
-
-## Checklist
-
-- [ ] Can you describe each class in about 25 words without "and", "or", "if" or "but"?
-- [ ] Does each class have one reason to change, and a specific name?
-- [ ] Do most methods use most of the fields?
-- [ ] Would the next likely variant mostly add code and leave existing code alone?
-- [ ] Are volatile or slow dependencies passed in behind narrow interfaces?
-- [ ] Is concrete wiring confined to `main` or a composition module?
-- [ ] Can domain logic be tested without a framework, database or network?
-- [ ] Are cross-cutting concerns applied in one place?
-- [ ] Does every piece of infrastructure serve a need that exists now?
-- [ ] Do all tests pass, before and after each refactoring step?
-- [ ] Is each piece of knowledge stated once, without merging things that only look alike?
-- [ ] Does every interface, class and layer earn its place?

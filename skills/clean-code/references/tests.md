@@ -1,6 +1,6 @@
 # Tests
 
-Read this when writing, reviewing or refactoring automated tests, or deciding how to test a change. Based on *Clean Code* Ch. 9. Lines starting `Judgment:` are this skill's notes, not the book's.
+Read this when writing, reviewing or refactoring automated tests, or deciding how to test a change. Based on *Clean Code* Ch. 9.
 
 ## Contents
 
@@ -9,7 +9,6 @@ Read this when writing, reviewing or refactoring automated tests, or deciding ho
 - Readability; build-operate-check; a testing language; the efficiency exception
 - Asserts and concepts per test
 - F.I.R.S.T.
-- Checklist
 
 ## Hold tests to production standards (Ch. 9)
 
@@ -33,7 +32,7 @@ Judgment: the book ties confidence to coverage. Coverage shows what was executed
 
 **Why:** Code gets covered as it is written and is testable by construction.
 **Spot it:** Large untested additions; tests that never failed; code for cases no test mentions.
-**Fix:** Take the next smallest behaviour, watch its test fail for the expected reason, make it pass, then refactor with everything green.
+**Fix:** Take the next smallest behaviour, watch its test fail, make it pass, then refactor with everything green.
 
 Judgment: whether strict TDD beats other disciplined approaches is contested. For exploratory spikes, UI layout or glue code, testing just after is reasonable. Two habits are worth keeping regardless: for a bug fix, first write a test that reproduces it; and see every new test fail at least once, or you don't know that it can.
 
@@ -96,7 +95,7 @@ expect(door.isOpen()).toBe(false);
 expect(alarm.isArmed()).toBe(true);
 
 // After
-expect(securityState()).toEqual({ door: "locked", alarm: "armed" });
+expect(securityState()).toEqual({ door: "locked", doorOpen: false, alarm: "armed" });
 ```
 
 Judgment: the book accepts a terse coded string for this kind of state, admitting it strains its own naming advice. Named fields, as above, usually read better and give clearer failure diffs. Reserve dense encodings for grids, boards or timelines where the layout itself carries meaning.
@@ -110,7 +109,7 @@ Judgment: the book accepts a terse coded string for this kind of state, admittin
 
 ## Test one concept per test (Ch. 9)
 
-**Rule:** Cover a single concept in each test function, with as few asserts as that concept needs.
+**Rule:** Give each test one idea to check, and no more asserts than that idea needs.
 **Why:** The name can state the behaviour, and a failure points to one cause.
 **Spot it:** Names containing "and", or `test_misc`; repeated act/assert groups; comments introducing sections.
 **Fix:** Split by concept and name each test after its rule. Splitting also exposes the general rule behind the cases, and with it the cases nobody wrote.
@@ -173,18 +172,3 @@ Judgment: these follow from the chapter's aims rather than its text.
 - When a test fails after your change, work out whether the test or the code is wrong before editing either. Don't weaken an assertion, skip a test or regenerate a snapshot just to get green.
 - Match the project's framework, helpers and naming before adding your own. Look for an existing builder first.
 - Report tests you could not run. Don't imply that they passed.
-
-## Checklist
-
-- [ ] Does the test name state the behaviour and the condition?
-- [ ] Are the build, operate and check parts easy to see?
-- [ ] Is every detail in the body relevant to the outcome?
-- [ ] Does it test one concept, with no more asserts than that needs?
-- [ ] Is repeated setup in a named helper that leaves the cause visible?
-- [ ] Did you see the test fail for the right reason?
-- [ ] Does it pass alone, in any order, and offline?
-- [ ] Are time, randomness and external systems under the test's control?
-- [ ] Is the suite fast enough to run on every change?
-- [ ] Would it survive a refactor that keeps behaviour the same?
-- [ ] Are edge cases and failure paths covered, including the bug just fixed?
-- [ ] Would you accept this code's quality in production?

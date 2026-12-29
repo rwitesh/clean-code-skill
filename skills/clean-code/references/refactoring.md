@@ -2,12 +2,12 @@
 
 Read this before restructuring existing code: untangling a function or class, removing a type switch, splitting a module, or cleaning up around a change you were asked to make.
 
-Smell codes such as `[G23]` refer to the Ch. 17 catalogue and appear only where the case studies cite them. Lines marked `Judgment:` are our notes, not the book's.
+Smell codes such as `[G23]` refer to the Ch. 17 catalogue and appear only where the case studies cite them.
 
 For a single small file, sections 1, 2, 5 and 7 are enough.
 
 ## Contents
-1 Scope · 2 Procedure · 3 Order of moves · 4 When a test breaks · 5 When tests are missing · 6 Undoing earlier moves · 7 When to stop · 8 Recurring moves (table) · 9 Worked example · Checklist
+1 Scope · 2 Procedure · 3 Order of moves · 4 When a test breaks · 5 When tests are missing · 6 Undoing earlier moves · 7 When to stop · 8 Recurring moves (table) · 9 Worked example
 
 ## 1. Scope: how much to refactor
 Judgment: this section is ours. The book's author chose his own targets and rewrote freely; an agent works on someone else's code for a stated purpose.
@@ -18,11 +18,12 @@ Judgment: this section is ours. The book's author chose his own targets and rewr
 - **Report the rest.** List larger problems you noticed in a sentence or two, with locations. Let the user decide.
 - **Get agreement before changing a contract:** public names or signatures, error behaviour, serialized or stored formats, database schema, deletion of exported code. Ch. 16 renames public methods, changes error behaviour and deletes functions freely, but an agent rarely has that licence.
 - **If you can't see the callers, assume they exist.** Keep signatures, return values and module-level names as they are, clean up behind them, and list the contract changes you would suggest. This takes priority over the moves in section 8.
-- **Follow the project's conventions** over the book's preferences when they conflict.
 
 ## 2. The procedure
 ### Step 1. Understand the code and name the problem (Ch. 14, 16)
-Read the module, its tests and its callers. Write down in one sentence what is structurally wrong, for example "each new export format needs edits in three functions". Counting the places a new variant must touch is a good way to find the missing abstraction. If you can't name the problem, you are not ready to restructure.
+Read the module, its tests and its callers. Counting the places a new variant must touch is a good way to find the missing abstraction.
+
+Judgment: write down in one sentence what is structurally wrong, for example "each new export format needs edits in three functions". If you can't, you are not ready to restructure.
 
 ### Step 2. Get a trustworthy safety net (Ch. 14, 15, 16)
 - Run every suite that covers the code, not just the nearest unit tests. In Ch. 14 a separate acceptance suite pinned a behaviour the unit tests missed, and it was discovered late because only the unit tests were being run.
@@ -42,7 +43,7 @@ For each step:
 1. Pick one move that brings the code nearer the target structure.
 2. Make it, touching as little as possible.
 3. Run the tests.
-4. Green: continue. Red: fix or revert before anything else.
+4. Green: continue. Red: revert, unless the cause is obvious, before anything else.
 
 A big-bang rewrite is the main hazard: once behaviour has drifted in many places at once, it is very hard to recover the original. Dozens of small steps are normal; one extraction of error handling in Ch. 14 took about thirty.
 
@@ -77,7 +78,7 @@ A rough order drawn from both case studies; Ch. 16 itself simply walks the file 
 4. Boundary arithmetic, once names say what the numbers mean.
 5. Dead code and conditions that the clearer code shows to be pointless.
 6. Placement: move functions and data to the class that owns them.
-7. Physical order in the file: callers above callees, related functions together.
+7. Physical order in the file.
 
 Judgment: when many public names must change, rename last or in a separate change so that the structural diff stays readable.
 
@@ -105,7 +106,7 @@ Watch for rewrites that only look equivalent: Python 3.12+ `sum()` rounds floats
 
 Never claim behaviour is preserved on the strength of tests that don't execute the changed lines.
 
-Coverage percentage is a guide, not a goal: in Ch. 16 it fell after the cleanup because the class shrank, while the untested lines were trivial.
+A lower coverage percentage is not always a loss: in Ch. 16 it fell after the cleanup because the class shrank, while the untested lines were trivial.
 
 ## 6. Undoing earlier moves (Ch. 14, 15, 16)
 Expect to reverse yourself. One move shows a better one, which makes the first unnecessary. The case studies inline methods they had just extracted, flip a condition back, rename the same method twice, and add exception handling that is removed a few steps later.
@@ -136,7 +137,7 @@ Always stop on green, with no half-finished migration. If you must leave one in 
 |---|---|---|
 | Type switch repeated or growing with each variant | Give each variant a class, enum member or function table entry; make one polymorphic call | G23 |
 | Several arguments always passed together | Bundle them into one object, or pass an iterator or cursor | F1 |
-| Boolean flag selects between two behaviours | Split into two named functions | G15 |
+| Boolean flag selects between two behaviours | Split into two named functions | F3 |
 | Compound condition inline | Extract a well-named predicate | G28 |
 | Negated condition that is hard to read | Invert it and state it positively | G29 |
 | Function does more than its name suggests | Rename it to cover the whole effect | N7 |
@@ -148,7 +149,7 @@ Always stop on green, with no half-finished migration. If you must leave one in 
 | Condition always true or code never reached | Confirm, then delete | G9 |
 | Function nobody calls | Search all usages, then delete it | F4 |
 | Duplicated logic or checks | Extract one function, or use a type that makes the check needless | G5 |
-| Integer or string constants for a closed set | Use an enum | J3 |
+| Integer or string constants for a closed set | Use an enum | J3 (Java) |
 | Bare literal with a meaning | Use a named constant | G25 |
 | Method mostly uses another class's data | Move it to that class | G14 |
 | Detail of one implementation sits in the abstraction, or generic code sits in the implementation | Push down or pull up | G6 |
@@ -168,8 +169,7 @@ Always stop on green, with no half-finished migration. If you must leave one in 
 Judgment on this table:
 
 - **Deletion:** a search can miss reflection, dependency injection, templates, configuration and external users. For exported code in a library, deprecate it or ask.
-- **G12, G4:** Ch. 16 strips most `final` keywords (G12) and an explicit serialization version (G4). Many teams want both, and the book itself records objections to the latter. Leave such markers alone unless the project says otherwise.
-- **G23:** a single switch over a stable set, or an exhaustive `match` on a sum type, is often clearer than a class hierarchy.
+- **G12, G4:** Ch. 16 strips most `final` keywords (G12) and an explicit serialization version (G4). Many teams want both, and the book itself records objections to removing them. Leave such markers alone unless the project says otherwise.
 - **G7:** Ch. 16 uses a mutable global factory. Prefer passing the dependency in.
 
 ## 9. Worked example
@@ -182,7 +182,7 @@ def quote(method, kg):
     elif method == "bike":
         if kg > 10:
             raise ValueError("too heavy")
-        return 3
+        return 3.0
     return 0
 
 def eta_hours(method):
@@ -242,7 +242,7 @@ METHODS = {"van": Delivery(base=4, per_kg=0.5, hours=24)}
 ```python
 METHODS = {
     "van": Delivery(base=4, per_kg=0.5, hours=24),
-    "bike": Delivery(base=3, per_kg=0, hours=2, max_kg=10),
+    "bike": Delivery(base=3.0, per_kg=0, hours=2, max_kg=10),
 }
 
 def quote(method, kg):
@@ -256,16 +256,3 @@ def eta_hours(method):
 **Step F: prove it.** `drone` is one new row plus its tests, made as a separate change.
 
 **Stop here.** One data class was enough, because the variants differ only in values; subclasses would be speculation. Report to the user: "Unknown methods are quoted at 0 but raise `KeyError` for the ETA. I kept both. Should `quote` raise as well?"
-
-## Checklist
-- [ ] Is every change within what the user asked for, or a small step needed to do it?
-- [ ] Did I run all relevant suites first and record the baseline?
-- [ ] Do tests execute the lines I am changing, including boundaries and error paths?
-- [ ] If tests were missing, did I pin current behaviour first, or say clearly that the work is unverified?
-- [ ] Did I introduce the new structure beside the old and migrate gradually?
-- [ ] Were the tests green after each step, without weakened assertions?
-- [ ] Are bug fixes and features separate from the restructuring?
-- [ ] Did I search for all users, including dynamic and external ones, before deleting or renaming?
-- [ ] Is all scaffolding gone, with no half-finished migration?
-- [ ] Is the problem I named at the start gone, without abstractions for imagined needs?
-- [ ] Did I report suspected bugs and larger problems instead of silently changing them?

@@ -1,8 +1,6 @@
 # Concurrency
 
-Read this when writing, reviewing or debugging code where more than one thread, task, goroutine or process touches the same state or resource, including code that merely runs inside a concurrent host (web server, job runner, UI framework).
-
-Lines starting `Judgment:` are our notes, not the book's.
+Read this when writing or reviewing code where more than one thread, task, goroutine or process touches the same state or resource, including code that merely runs inside a concurrent host (web server, job runner, UI framework).
 
 ## Contents
 
@@ -16,7 +14,6 @@ Lines starting `Judgment:` are our notes, not the book's.
 8. Shutdown
 9. Testing threaded code
 10. Mapping to modern practice
-11. Checklist
 
 ## 1. Decide whether you need it (Ch. 13, App. A)
 
@@ -88,39 +85,39 @@ Fix: each worker returns its result; one owner merges them.
 
 **Know your language's memory model** well enough to say which operations are atomic. In Java, for example, plain 64-bit `long` and `double` writes are not guaranteed to be atomic.
 
-`Judgment:` atomicity is only half the problem. Without synchronization (a lock, atomic, `volatile`, or channel operation), another thread may never see a write or may see writes out of order. Guard reads as well as writes; a locked setter with an unlocked getter is a bug. In Go, C and C++ treat any data race as a defect even if it looks harmless.
+`Judgment:` atomicity is only half the problem. Without synchronization (a lock, atomic or channel operation, or `volatile` in Java and C#; in C and C++ `volatile` does not synchronize), another thread may never see a write or may see writes out of order. Guard reads as well as writes; a locked setter with an unlocked getter is a bug. In Go, C and C++ treat any data race as a defect even if it looks harmless.
 
 **Keep critical sections few and small.** Don't reduce their number by making each one large. Locks add delay and contention. Do slow work (network, disk, parsing, callbacks) outside the lock.
 
 ```go
 // Before: every caller waits for the network
 func (c *RateCache) Refresh(code string) error {
-    c.mu.Lock()
-    defer c.mu.Unlock()
-    rate, err := c.api.Fetch(code)
-    if err != nil {
-        return err
-    }
-    c.rates[code] = rate
-    return nil
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	rate, err := c.api.Fetch(code)
+	if err != nil {
+		return err
+	}
+	c.rates[code] = rate
+	return nil
 }
 
 // After: only the map write is guarded
 func (c *RateCache) Refresh(code string) error {
-    rate, err := c.api.Fetch(code)
-    if err != nil {
-        return err
-    }
-    c.mu.Lock()
-    defer c.mu.Unlock()
-    c.rates[code] = rate
-    return nil
+	rate, err := c.api.Fetch(code)
+	if err != nil {
+		return err
+	}
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	c.rates[code] = rate
+	return nil
 }
 ```
 
 `Judgment:` small does not mean split. Breaking one invariant across two short lock scopes creates a race. The "after" version also permits duplicate or out-of-order refreshes; if that matters, add per-key de-duplication or versioning.
 
-**Avoid calling one locked section from another.**
+**Don't enter a second locked section from inside the first.**
 
 `Judgment:` nested locking is how lock-order deadlocks start. Never call unknown code (listeners, callbacks) while holding a lock.
 
@@ -231,7 +228,7 @@ Fix: get shutdown working early and review existing algorithms.
 
 Passing tests don't prove concurrent code correct; they only lower the risk. Aim for tests that *can* expose a fault, and run them often.
 
-1. **Treat every unexplained failure as a threading bug until shown otherwise.** Don't re-run until green and move on.
+1. **Treat every unexplained failure as a possible threading bug.** Don't re-run until green and move on.
 2. **Get the non-threaded logic right first.** Test plain objects without threads, so you never chase both kinds of bug at once.
 3. **Make the threaded code pluggable.** Run it with one worker, many, and a changing number; with real collaborators and with fast, slow and variable-speed doubles; for a configurable number of iterations.
 4. **Make it tunable.** Expose worker counts as configuration, and measure throughput at different settings.
@@ -267,20 +264,3 @@ test("concurrent redemptions use the voucher once", async () => {
 - **Virtual or lightweight threads**: cheap threads remove the need to pool *threads*, not the need to limit *resources*. Use semaphores around connections and downstream calls.
 - **Actors**: one owner per piece of state. Watch for reentrancy at suspension points, unbounded mailboxes, and actors waiting on each other.
 - **Type-level help**: Rust's `Send`/`Sync` and Swift's `Sendable` checks catch data races at compile time, but not deadlocks or logical races.
-
-## 11. Checklist
-
-- [ ] Is concurrency justified by measured waiting time or a real structural need?
-- [ ] Is the scheduling policy separate from business logic, and can that logic be tested without threads?
-- [ ] Is the number of threads, tasks and queued items bounded and configurable?
-- [ ] Could the shared state be removed by partitioning, copying or returning results?
-- [ ] Is each remaining piece of shared state owned by one object that guards both reads and writes?
-- [ ] Are all check-then-act and read-modify-write sequences atomic, including across an `await`?
-- [ ] Are critical sections free of I/O, slow work and callbacks, while still covering the whole invariant?
-- [ ] Is every shared library object documented as thread-safe?
-- [ ] If anything holds two locks or pooled resources, is there one global acquisition order?
-- [ ] Do retries have backoff and a limit?
-- [ ] Does shutdown wake every blocked worker and finish within a deadline, and is it tested?
-- [ ] Are errors from background tasks observed rather than lost?
-- [ ] Do tests vary worker count, timing and load, and run with a race detector where one exists?
-- [ ] Has every intermittent failure been investigated rather than re-run?

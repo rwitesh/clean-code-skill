@@ -12,7 +12,7 @@ The aim is code the next reader can understand and change safely. Every rule her
 1. What the user asked for, including its scope.
 2. The project's own conventions, linter and formatter.
 3. The language's idioms (Go error values, Python comprehensions, Rust `Result`).
-4. This skill. The book is from 2008 and centred on Java, so the reference files mark where a rule is dated or contested with `Judgment:`.
+4. This skill. The book is from 2008 and centred on Java, so our own additions and disagreements are marked `Judgment:` (the label covers the list or section under it). "Spot it" and "Fix" lines also mix in our own examples.
 
 ## Pick the mode
 
@@ -25,9 +25,10 @@ The aim is code the next reader can understand and change safely. Every rule her
 ### Write
 
 1. Read neighbouring code first and match its names, layout and error style.
-2. Get it working, with tests for the new behaviour in the project's existing test style (test-first where practical). First drafts are rarely clean.
+2. Get it working, with tests for the new behaviour in the project's existing test style (test-first where practical). Don't add a test framework unasked. First drafts are rarely clean.
 3. With those tests green, make a second pass to clean it against the core rules below, rerunning them as you go. This pass is where most of the value is.
 4. In files you touch, leave small things better than you found them, but only where your change already takes you. Mention larger problems instead of fixing them.
+5. Run the project's linter and type checker, then say what you verified and what you didn't.
 
 ### Review
 
@@ -54,21 +55,35 @@ End with one line giving the overall verdict and the single most useful change.
 
 1. Read `references/refactoring.md`.
 2. Run the existing tests to get a passing baseline. If the code has none, add tests that pin down current behaviour before restructuring; if that isn't practical, tell the user and keep to low-risk moves such as renames and extractions.
-3. Make one small move at a time and rerun the tests after each. If they fail, undo that move rather than debugging forward.
+3. Make one small move at a time and rerun the tests after each. If they fail, undo that move unless the cause is obvious.
 4. Don't change behaviour. If you find a bug, report it separately so it isn't hidden inside a refactor.
 5. Stop when the code is clear. Finish by saying what changed, how you verified it, and what you left alone.
 
+## Language traps
+
+The language's idiom wins over any rule here. Cases that are easy to get wrong:
+
+- **Shell:** `set -e` is off inside a function called from `if`, `!`, `&&` or `||`. End each step with `|| return`, or a refactor can hide a failure. Define functions before calling them.
+- **SQL:** NULL for "unknown" is correct; don't replace it with `0` or `''`. Don't wrap an indexed column in a function to name a condition; use a view or CTE.
+- **C:** keep name prefixes, `goto cleanup`, output buffers and checked return codes. Helpers may need to sit above their callers.
+- **Go:** pass `context.Context` as the first argument. Don't count it or store it in a struct.
+- **React:** put early returns after all hooks.
+- **Functional languages:** read "class" as module. Use tagged results or `Either` for errors, and pattern matching instead of polymorphism.
+- **Sample config:** commented-out settings are documentation, not dead code.
+
 ## Core rules
+
+These combine the book with our own judgment.
 
 **Names**: say what a thing is for. Avoid abbreviations, noise words and misleading types. Use one word per concept, and longer names for wider scopes.
 
-**Functions**: small, one job, at one level of abstraction, with few arguments. Replace boolean flag arguments with separate functions. Either change state or answer a question, not both. Avoid hidden side effects; if one is necessary, the name should reveal it.
+**Functions**: small, one job, at one level of abstraction, with few arguments. Split a function whose boolean flag picks between two code paths; flags that are plain data or named options are fine. Either change state or answer a question, not both. Avoid hidden side effects; if one is necessary, the name should reveal it.
 
-**Duplication**: give each piece of knowledge one home. Two snippets that look alike but change for different reasons are not duplicates, so leave them apart.
+**Duplication**: give each piece of knowledge one home. Two snippets that look alike but change for different reasons are not duplicates, so leave them apart (the book is stricter).
 
 **Comments**: explain why, warn, or state a constraint the code can't show. If a comment explains what the code does, improve the code first. Delete commented-out code.
 
-**Structure**: keep related things close, callers above callees, and variables near their use. Hide internals behind behaviour, and don't reach through one object to get at another.
+**Structure**: keep related things close, callers above callees where the language allows, and variables near their use. Hide internals behind behaviour, and don't reach through one object to get at another.
 
 **Errors**: handle them apart from the main logic, with enough context to diagnose. Never swallow one silently. Avoid returning or passing null where an empty value or an option type would do.
 
@@ -78,11 +93,11 @@ End with one line giving the overall verdict and the single most useful change.
 
 **Tests**: as readable as production code, one concept each, fast, independent and repeatable. Cover boundary conditions.
 
-**Simplicity**, in priority order: passes the tests, has no duplication, expresses intent, has the fewest parts. The last one matters: don't add interfaces, layers or tiny one-line functions that nobody needs.
+**Simplicity**, in priority order: passes the tests, has no duplication, expresses intent, has the fewest parts. If removing duplication would make code harder to follow, clarity wins. The last one matters: don't add interfaces, layers or tiny one-line functions that nobody needs.
 
 ## Reference files
 
-Load only what the task needs.
+The core rules are enough for most work. Open a file only when a specific question needs it, usually one or two per task.
 
 | File | Read it when |
 |---|---|

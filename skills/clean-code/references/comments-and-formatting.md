@@ -2,9 +2,7 @@
 
 Read this when adding, reviewing or removing comments, deciding whether a doc comment is warranted, ordering code within a file, or tempted to change layout.
 
-**Precedence:** the project's formatter, linter, style guide and surrounding code always win over any number or layout preference here. Never reformat lines unrelated to your task.
-
-Lines starting `Judgment:` are this skill's own notes, not the book's.
+Judgment: the project's formatter, linter, style guide and surrounding code always win over any number or layout preference here. Never reformat lines unrelated to your task.
 
 ## Contents
 
@@ -17,7 +15,6 @@ Lines starting `Judgment:` are this skill's own notes, not the book's.
 - Vertical formatting
 - Horizontal formatting
 - Team rules and tooling
-- Checklist
 
 ## Core stance on comments (Ch. 4)
 
@@ -52,7 +49,7 @@ Judgment: the book calls every comment a failure of expression. That is too stro
 | Restates the code or the signature | Delete | Nothing is lost |
 | Doc comment present only because a rule demands it | Delete, or fill with real content | If a linter enforces it, satisfy the linter and make the text useful |
 | Change log in the file | Delete | Version control holds it |
-| Author byline | Delete | Use blame, or an ownership file |
+| Author byline outside a legal header | Delete | Use blame, or an ownership file |
 | Commented-out code | Delete | Version control holds it |
 | Venting, jokes, private notes | Delete | If it signals pain, fix the structure |
 | Vague note only its author could decode | Rewrite or delete | Find out what is true, then state it precisely |
@@ -222,18 +219,3 @@ Judgment: these working habits are ours:
 - **No tool configured?** Match the nearest files. Do not introduce a formatter unasked.
 - **Keep formatting changes in their own commit** so that behaviour changes stay reviewable.
 - **In review,** do not raise layout points a formatter would settle. Spend attention on ordering, proximity and file responsibility, which tools cannot judge.
-
-## Checklist
-
-- [ ] Did I try a better name, function, variable or type before writing each comment?
-- [ ] Does each remaining comment give a reason, warning, contract or reference the code cannot?
-- [ ] Is every claim in the comments I wrote or left near my change true of the current code?
-- [ ] Can each comment be understood without opening another file?
-- [ ] Are public API contracts documented, and internal functions free of filler docs?
-- [ ] Is my change free of commented-out code, change logs, bylines and notes about the edit itself?
-- [ ] Does each TODO say what, why and where it is tracked?
-- [ ] Have I left functional comments such as suppressions and build tags intact?
-- [ ] Does the file read from high level to low level, with callers near callees where the language allows?
-- [ ] Are variables declared near use, and related functions grouped?
-- [ ] Did I run the project's formatter and linter, and accept their output over this file?
-- [ ] Is the diff free of unrelated reformatting?

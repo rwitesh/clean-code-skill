@@ -2,15 +2,13 @@
 
 Read this when writing, reviewing, splitting or merging functions and methods, or designing their parameters, return values and side effects.
 
-Lines starting `Judgment:` are this skill's own notes, not the book's.
-
 ## Contents
 
 - Working principles
 - Keep functions small
 - Judgment: small versus deep
 - Do one thing
-- One level of abstraction, read top-down
+- One level of abstraction
 - Switch statements and type dispatch
 - Descriptive names
 - Arguments
@@ -20,23 +18,17 @@ Lines starting `Judgment:` are this skill's own notes, not the book's.
 - Duplication
 - Multiple returns
 - Workflow
-- Checklist
 
 ## Working principles (Ch. 1)
 
-- **Leave code a little cleaner than you found it.** Small steps count: one better name, one split function, one removed duplicate. Steady small repairs prevent rot.
 - **Optimise for the reader.** Code is read far more than it is written, and you must read the surroundings to change anything.
 - **Do not defer the cleanup.** Clean the code you just wrote before calling the task done; "later" rarely comes, and mess slows the work in hand.
-- **Untested code is not clean**, however elegant it looks.
 - **Aim for no surprises.** Each routine should do about what its name led the reader to expect.
-- **Simple design, in priority order** (Beck's rules, as reported in the book): passes the tests, has no duplication, expresses its design ideas, uses few entities.
-- **Prefer incremental improvement to a rewrite.** The book warns that a replacement must chase a moving target and often ends up as messy as the original.
-
-Judgment: scope the cleanup to what the task touches. Tidy the function you are editing, put larger refactors in a separate commit or propose them, and never mix a wide reformat with a behaviour change. An unrequested sweep makes a diff harder to review.
+- **Prefer incremental improvement to a rewrite.** The book tells of a team whose full redesign chased a moving target for years and ended up as messy as the original.
 
 ## Keep functions small (Ch. 3)
 
-**Keep functions short, with shallow nesting.** The book wants functions rarely to reach 20 lines, ideally only a few, with indentation no deeper than one or two levels and the body of an `if` or loop often a single well-named call.
+**Keep functions short, with shallow nesting.** The book wants functions rarely to reach 20 lines, ideally only a few, with indentation no deeper than one or two levels and the body of an `if` or loop a single well-named call.
 
 - Why: a short function can be checked at a glance, and extracted blocks gain a name that documents them.
 - Spot it: scrolling to see the whole function; three or more nesting levels; comments acting as section headings.
@@ -120,16 +112,14 @@ def import_readings(path, db):
 
 Parsing and plausibility can now be tested without a database.
 
-## One level of abstraction, read top-down (Ch. 3)
+## One level of abstraction (Ch. 3)
 
 **Keep the statements in a function at the same level of abstraction [G34].** Mixing policy ("refund the customer") with mechanics (joining strings, computing offsets) hides which parts matter, and details attract more details.
-
-**Order functions so the file reads downward**: each function followed by the ones it calls, one level lower. A reader can stop as soon as they have enough detail.
 
 - Spot it: a high-level call next to string slicing, SQL text or byte handling.
 - Fix: push the mechanics into a named helper or an existing lower layer.
 
-Judgment: caller-above-callee is a preference. Follow the file's existing order, and the language's needs (C declarations, Python module-level code). Do not reorder a file as part of an unrelated change.
+For the order of functions in a file, see `comments-and-formatting.md`.
 
 ## Switch statements and type dispatch (Ch. 3)
 
@@ -153,8 +143,7 @@ function channelFor(kind: ChannelKind): Channel {   // the only switch
 
 Judgment:
 - One switch in one place is fine as it is. Do not build a class hierarchy for it.
-- With sealed types, enums or discriminated unions and compiler-checked exhaustiveness, repeated matches are much safer, because the compiler lists what to update.
-- The trade-off: polymorphism makes adding *types* easy; pattern matching makes adding *operations* easy. Choose by which changes more often.
+- For polymorphism versus exhaustive matching, see "Choosing a side" in `objects-and-data.md`.
 - A lookup table is often simpler than either.
 
 ## Descriptive names (Ch. 3)
@@ -162,7 +151,7 @@ Judgment:
 **Name a function for everything it does, in the vocabulary its neighbours use.**
 
 - A long clear name beats a short cryptic one, and beats a comment.
-- Try several names. Difficulty finding one usually means the function has more than one job, so fix the design.
+- Try several names. Difficulty finding one can mean the function has more than one job, so look at the design.
 - Keep phrasing parallel: given `openLedger` and `closeLedger`, readers will predict `reopenLedger`.
 
 See `naming.md` for the full rules.
@@ -178,7 +167,7 @@ See `naming.md` for the full rules.
 | Boolean flag that selects behaviour: `export(report, true)` | Two functions: `exportDraft(report)`, `exportFinal(report)` |
 | Values that always travel together: `(lat, lng, radius)` | An object for the concept: `(center: Coordinates, radius)` |
 | Same-typed arguments that are easy to swap | Named arguments, distinct types, or order encoded in the name |
-| Same dependency passed to every function | Make it a field of an object built with it |
+| Same dependency passed to every function | Make it a field of an object built with it (not Go's `ctx`) |
 | Argument mutated to deliver a result | Return the result, or make it a method of the object being changed |
 
 **Expected one-argument shapes**: ask a question about the argument, transform it and return the result, or handle an event. Make an event handler obvious from its name. A transformation should return its result rather than alter its input silently.
@@ -206,7 +195,7 @@ Judgment:
 **Do nothing the name does not disclose.** Hidden changes to fields, arguments, globals or external systems mislead callers and create order dependencies.
 
 - Spot it: a `get`, `is`, `check`, `validate` or `calculate` function that writes, sends, caches visibly or resets something.
-- Fix: move the effect to the caller or a separate function. If the two must stay together, say so in the name.
+- Fix: move the effect to the caller or a separate function. If the two must stay together, say so in the name, though the function still does more than one thing.
 
 ```python
 # Before: a check that also spends
@@ -217,8 +206,13 @@ def has_credit(account, cost):
     return False
 
 # After
-def has_credit(account, cost): return account.balance >= cost
-def charge(account, cost): account.balance -= cost
+def has_credit(account, cost):
+    return account.balance >= cost
+
+def charge(account, cost):
+    if not has_credit(account, cost):
+        raise InsufficientCredit(account.id)
+    account.balance -= cost
 ```
 
 **Avoid output arguments.** If a reader must open the signature to learn whether an argument is read or written, change the shape: `report.appendFooter()` or a returned value.
@@ -237,24 +231,11 @@ Judgment: do not split where the two must be atomic. The split in `has_credit`/`
 
 ## Errors (Ch. 3)
 
-**Prefer exceptions to returned error codes.** Codes force the caller to handle each failure on the spot, nest the happy path, and are easy to forget to check (Ch. 7). A shared error-code enum also becomes something every module depends on and nobody wants to extend.
-
 **Separate error handling from the work.** Handling errors is itself one thing: the book wants a function containing `try` to do nothing else, with the bodies extracted.
 
-```typescript
-async function syncCalendar(user: User) {
-  try {
-    await pullAndMergeEvents(user);
-  } catch (err) {
-    throw new CalendarSyncError(user.id, { cause: err });
-  }
-}
-```
+Judgment: extract the `try` body when it is long. A three-line `try` can stay inline.
 
-Judgment:
-- Follow the language. Go returns `error`; Rust uses `Result`; typed result values are a sound choice for expected failures in many codebases. Unlike bare integer codes, they carry detail, and some compilers or linters flag ignored ones.
-- Keep `try` blocks narrow and catch specific types. Do not wrap a whole function in a catch-all that only logs, since that hides failures from callers.
-- Extract the `try` body when it is long. A three-line `try` can stay inline.
+For everything else, including languages without exceptions, see `errors-and-boundaries.md`.
 
 ## Duplication (Ch. 3)
 
@@ -266,7 +247,7 @@ Judgment: merge code that expresses the same *knowledge* and would change for th
 
 ## Multiple returns (Ch. 3)
 
-**In small functions, early `return`, `break` and `continue` are fine** and often clearer than strict single-exit structure. The book sees single-exit rules as useful mainly in large functions, and advises avoiding `goto`.
+**In small functions, early `return`, `break` and `continue` are fine** and sometimes clearer than strict single-exit structure. The book sees single-exit rules as useful mainly in large functions, and advises avoiding `goto`.
 
 Judgment: prefer guard clauses for preconditions. In longer functions that hold resources, use `defer`, `with`, `finally` or RAII so every exit path cleans up. `goto cleanup` remains idiomatic in C.
 
@@ -278,24 +259,6 @@ Judgment: prefer guard clauses for preconditions. In longer functions that hold 
 2. Rename until each name is accurate.
 3. Extract pieces that pass the tests under "small versus deep".
 4. Remove duplication and simplify signatures.
-5. Reorder so it reads top-down.
-6. Run the tests after each step, and inline any helper that did not earn its place.
+5. Run the tests after each step, and inline any helper that did not earn its place.
 
 Judgment: the small-versus-deep test and inlining helpers are our additions. So is this: when changing legacy code without tests, add a test that pins current behaviour before restructuring.
-
-## Checklist
-
-- [ ] Can you describe the function in one sentence whose steps are all one level below its name?
-- [ ] Are all statements at a similar level of abstraction [G34]?
-- [ ] Is nesting shallow, with guard clauses where they help?
-- [ ] Does each extracted helper earn its place, and can it be understood on its own?
-- [ ] Would a reader hold less in their head after the split than before?
-- [ ] Does the name disclose every side effect a caller would care about?
-- [ ] Does it either act or answer, unless atomicity requires both?
-- [ ] Are arguments few or named, with no behaviour-selecting booleans?
-- [ ] Are results returned rather than written into arguments, unless the language idiom differs?
-- [ ] Is dispatch on a given type code in one place, or checked for exhaustiveness [G23]?
-- [ ] Is error handling separate from the main logic, idiomatic, and never silent?
-- [ ] Is repeated knowledge in one place, without forcing unrelated code together?
-- [ ] Do tests cover the behaviour, and do they pass after the refactor?
-- [ ] Is the touched code slightly better than before, with the diff still focused?

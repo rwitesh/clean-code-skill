@@ -14,7 +14,6 @@ Read this when reviewing code and you need a code to cite (for example `G5`), or
 - [N: Names](#n-names) (N1-N7)
 - [T: Tests](#t-tests) (T1-T9)
 - [Overlapping codes](#overlapping-codes)
-- [Checklist](#checklist)
 
 ## How to use
 
@@ -66,12 +65,12 @@ Judgment: named or keyword arguments soften F1 and F3, since the call site expla
 | G2 | Obvious behavior missing | Function omits what its name leads a caller to expect | Implement the expected behavior, or rename to narrow the promise | high |
 | G3 | Wrong at the boundaries | Empty, zero, max, first/last or null cases unhandled or assumed fine | List every boundary, write a test for each, fix what fails | high |
 | G4 | Overridden safeties | Disabled warnings, skipped failing tests, blanket lint or type ignores | Restore the check and fix the cause; if unavoidable, scope narrowly and say why | high |
-| G5 | Duplication | Copied blocks, the same condition chain in several places, or parallel algorithms | Extract a function or type; polymorphism for repeated chains; Template Method or Strategy for parallel algorithms | high |
+| G5 | Duplication | Copied blocks, the same condition chain in several places, or parallel algorithms | Extract a function or type; polymorphism for repeated chains; Template Method or Strategy for parallel algorithms | medium; high if the copies already differ |
 | G6 | Wrong level of abstraction | A base type, interface or module holds details only some implementations need | Move details down, general concepts up, and separate them completely | medium |
 | G7 | Base depends on derivative | Base class names, imports or type-checks its subclasses | Override in the subclass, or put selection in a factory | high |
 | G8 | Too much information | Wide interface, many public members, many protected members for subclasses | Hide data, helpers and constants; expose the fewest entry points | medium |
 | G9 | Dead code | Impossible branches, a catch that nothing triggers, unreachable cases | Delete it | medium |
-| G10 | Vertical separation | Variables declared far from use, private helpers far from their caller | Declare just above first use; put helpers just below first call | low |
+| G10 | Vertical separation | Variables declared far from use, private helpers far from their caller | Declare just above first use; put helpers just below first call, where the language allows | low |
 | G11 | Inconsistency | Same concept named or handled differently in similar places | Choose one way and apply it everywhere | medium |
 | G12 | Clutter | Empty constructors, unused variables, comments that say nothing | Remove it | low |
 | G13 | Artificial coupling | A general enum, constant or helper lives in an unrelated specific class | Move it where it belongs, not where it was handy | medium |
@@ -86,9 +85,9 @@ Judgment: named or keyword arguments soften F1 and F3, since the call site expla
 | G22 | Logical dependency not physical | Module assumes a fact about another (a size, format or order) without asking for it | Have the owner expose the fact and read it from there | medium |
 | G23 | Conditional instead of polymorphism | The same type switch appears more than once | Keep at most one switch per kind of selection, and use it to create the polymorphic objects | medium |
 | G24 | Conventions not followed | Layout, naming or structure departs from the team standard | Follow the standard; let a formatter and linter enforce it | low |
-| G25 | Magic values | Unexplained literal numbers or strings, in tests too | Name the constant | medium |
+| G25 | Magic values | Unexplained literal numbers or strings, in tests too. Not literals the context explains (the 2 in `2 * pi * r`, minutes per hour) | Name the constant | medium |
 | G26 | Imprecision | Floats for money, unchecked null, first match assumed unique, races dismissed as unlikely | Decide exactly, then handle or check each exception | high |
-| G27 | Convention where structure would do | A design rule is upheld only by naming or discipline | Let the compiler enforce it: abstract methods, types, exhaustive checks | medium |
+| G27 | Convention where structure would do | A design rule is upheld only by naming or discipline | Let the compiler enforce it: abstract methods, types | medium |
 | G28 | Raw conditionals | Compound boolean logic inside `if` or `while` | Extract a predicate named for its intent | low |
 | G29 | Negative conditionals | Negated predicates, worst when doubled | State the positive form | low |
 | G30 | Function does several things | Body has sections, or mixes looping, deciding and acting | Extract until each function does one thing | medium |
@@ -101,27 +100,17 @@ Judgment: named or keyword arguments soften F1 and F3, since the call site expla
 
 Judgment on G codes:
 
-- **G5**: merge code that changes for the same reason. Two blocks that merely look alike today may be cheaper left apart; a wrong abstraction costs more than a small repeat.
+- **G5**: code that only looks alike is not duplication; see `functions.md`.
 - **G7**: the book itself exempts a strictly fixed set of subclasses that always ships with its base, such as a state machine.
 - **G14**: the book itself exempts cases such as report formatting, where moving the method would tie the data class to a presentation format.
 - **G18**: the book prefers instance methods when unsure. In Python, Go, TypeScript or functional code, a free pure function is a good default; flag it only when variation is a real prospect.
-- **G23**: the book calls every switch suspect. Exhaustive matching over a closed sum type (Rust, Kotlin, Swift, discriminated unions) is safe and often clearer, especially when operations grow faster than types.
+- **G23**: the book suspects every switch, but accepts one where new operations are likelier than new types. Don't flag a single switch or a compiler-checked exhaustive match; see `objects-and-data.md`.
+- **G27**: compiler-checked exhaustive matching also counts as structure here, though the book prefers abstract methods.
 - **G1**: JSX, SQL in a query layer and similar framework norms are fine.
 - **G30**: stop extracting when a helper's name only repeats its body.
-- **G36**: fluent builders, stream pipelines and plain nested data are not violations. The concern is walking through behavior-bearing objects.
+- **G36**: see `objects-and-data.md` for chains that are not violations, and for an example.
 
 ## G examples
-
-**G15 / F3, split a selector**
-
-```python
-# before: what does True mean at the call site?
-export_invoice(invoice, True)
-
-# after
-export_invoice_as_draft(invoice)
-export_invoice_as_final(invoice)
-```
 
 **G22, ask instead of assuming**
 
@@ -161,7 +150,7 @@ job.submit()
 draft := load(path)
 order, err := validate(draft)
 if err != nil {
-    return err
+	return err
 }
 return submit(order)
 ```
@@ -179,18 +168,8 @@ def export_overdue(loans):
 
 # after
 def export_overdue(loans):
-    overdue = [loan for loan in loans if loan.is_overdue()]
+    overdue = [loan for loan in loans if loan.days_late > 0]
     return to_csv(overdue, columns=["id", "days_late"])
-```
-
-**G36, talk to the direct collaborator**
-
-```java
-// before
-order.getCustomer().getAccount().getLedger().charge(fee);
-
-// after
-order.chargeCustomer(fee);
 ```
 
 ## J: Java
@@ -229,13 +208,13 @@ getCart(userId)
 getOrCreateCart(userId)
 ```
 
-Judgment: prefixes the language or framework gives meaning to (`_private` in Python, `#field` in JavaScript, `use` for React hooks) are conventions, not N6 violations.
+Judgment: prefixes the language or framework gives meaning to (`_private` in Python, `#field` in JavaScript, `I` interfaces in C#, `use` for React hooks) are conventions, not N6 violations. So are prefixes in flat namespaces such as C and SQL.
 
 ## T: Tests
 
 | Code | Label | Detect | Fix | Severity |
 |---|---|---|---|---|
-| T1 | Insufficient tests | Conditions or calculations that no test exercises | Test everything that could possibly break | high |
+| T1 | Insufficient tests | Conditions or calculations that no test exercises | Test each condition and calculation that could plausibly fail | medium; high where a break would be costly |
 | T2 | No coverage tool | Nobody can say which lines or branches are untested | Run coverage and look into the gaps | medium |
 | T3 | Trivial tests skipped | Simple behavior left untested because it looks obvious | Write the test; it is cheap and documents behavior | low |
 | T4 | Ignored test marks an ambiguity | An unclear requirement is not recorded anywhere, or a skipped test does not say what it is asking | Use a skip to record an unclear requirement, state the question, and get it answered | medium |
@@ -247,7 +226,9 @@ Judgment: prefixes the language or framework gives meaning to (`_private` in Pyt
 
 T7 and T8 are diagnostic techniques more than defects. Use them while debugging; they rarely make a review finding.
 
-Judgment: coverage shows what is untested, not what is well tested, so do not treat a percentage as the goal. For T1, spend the effort where a break is plausible. For T3, skip tests of generated code and plain accessors. For T4, requiring the question to be written down is our addition. T4 (a skip that records an open question) differs from G4 (a skip that hides a failure).
+The book also lets a commented-out test record an open question when it would not compile, so don't delete one as C5 without checking.
+
+Judgment: for T3, skip tests of generated code and plain accessors. For T4, requiring the question to be written down is our addition. T4 (a skip that records an open question) differs from G4 (a skip that hides a failure).
 
 ## Overlapping codes
 
@@ -265,18 +246,3 @@ Judgment: coverage shows what is untested, not what is well tested, so do not tr
 | Constant in the wrong module | G22 if it is an assumption about another module, G35 if it is a setting | G17, G13 |
 
 This table is our triage advice, not the book's.
-
-## Checklist
-
-- [ ] Are boundaries, nulls, money, uniqueness and concurrency handled exactly? (G3, G26)
-- [ ] Are all safeties on: warnings, types, tests? (G4)
-- [ ] Is each piece of knowledge in one place? (G5, G23, G33)
-- [ ] Can someone explain why the algorithm is correct? (G21)
-- [ ] Is any required call order enforced by the signatures? (G31)
-- [ ] Does each function do one thing, at one level, with few arguments and no flags? (G30, G34, F1, F3)
-- [ ] Do names state behavior, units and side effects? (N1, N4, N7, G20)
-- [ ] Does code live where a reader would look, next to the data it uses? (G14, G17, G13)
-- [ ] Are interfaces small and free of reach-through chains? (G8, G36)
-- [ ] Is dead, commented-out and redundant material gone? (C3, C5, F4, G9, G12)
-- [ ] Do the tests cover boundaries and the area around each fixed bug, and run fast from one command? (T1, T5, T6, T9, E2)
-- [ ] Does every finding have a location and a fix, and a code where one fits?

@@ -2,8 +2,6 @@
 
 Read this when choosing, reviewing or changing the name of a variable, function, class, module, file or constant.
 
-Lines starting `Judgment:` are this skill's own notes, not the book's.
-
 ## Contents
 
 - Priorities
@@ -18,7 +16,6 @@ Lines starting `Judgment:` are this skill's own notes, not the book's.
 - Solution-domain and problem-domain terms
 - Context: enough, not more
 - Renaming safely
-- Checklist
 
 ## Priorities
 
@@ -112,16 +109,20 @@ Judgment: suffixes such as `Dto`, `Row` or `Request` are fine when the project u
 
 ```go
 // Before
-if n > 5 { time.Sleep(30 * time.Second) }
+if n > 5 {
+	time.Sleep(30 * time.Second)
+}
 
 // After
-if failedAttempts > maxLoginAttempts { time.Sleep(lockoutDelay) }
+if failedAttempts > maxLoginAttempts {
+	time.Sleep(lockoutDelay)
+}
 ```
 
 Judgment:
 - Universally known abbreviations (`id`, `url`, `http`, `db`) and standard domain ones are fine.
 - Follow language culture. Go favours short receivers and locals; `i`, `x`/`y`, `df`, `ctx`, `err` are idiomatic in their settings.
-- Do not name a literal that explains itself. `count + 1` and `width / 2` need no constant, and `FIVE = 5` adds nothing.
+- Do not name a literal that explains itself (the book agrees, G25). `count + 1` and `width / 2` need no constant, and `FIVE = 5` adds nothing.
 - Avoid building identifiers dynamically (`"on_" + event`) without a comment, because it defeats search.
 
 ## No encodings (Ch. 2)
@@ -161,7 +162,7 @@ Temperature.fromKelvin(300);     // clear
 ```
 
 Judgment:
-- `get`/`set` prefixes are a JavaBean convention. Use properties in Python, C#, Kotlin and Swift, and plain `Name()` accessors in Go.
+- `get`/`set` prefixes are a JavaBean convention. Use properties in Python, C#, Kotlin and Swift, and plain `Name()` or `name()` accessors in Go and Rust.
 - Keyword arguments can do the job of a named factory where the language has them.
 - `Manager` and similar are acceptable when a framework defines the role.
 
@@ -219,19 +220,3 @@ The book relies on refactoring tools for this. Judgment: the steps below are our
 - Update every reference in the same change.
 
 Judgment: treat names that cross a boundary as API: public library symbols, JSON fields, database columns, environment variables, event names, CLI flags. Renaming those needs a migration or alias, and usually the user's agreement. Keep broad renames out of unrelated diffs.
-
-## Checklist
-
-- [ ] Could a newcomer say what each name holds or does without reading a comment or the implementation?
-- [ ] Is every name still true, including after this change?
-- [ ] Are units clear from the name or the type?
-- [ ] Do similar names differ in a way that tells the reader which to use?
-- [ ] Are there no noise words (`Data`, `Info`, `Object`) or number series?
-- [ ] Can each name be spoken and searched for?
-- [ ] Does name length fit scope [N5]?
-- [ ] Are unexplained literals named?
-- [ ] Are names free of type and scope codes, except where the platform expects them?
-- [ ] Are classes nouns, methods verbs and predicates questions?
-- [ ] Does each concept use the same word as the rest of the codebase, and only for that concept?
-- [ ] Are variables that travel together grouped in a type?
-- [ ] Have externally visible names been left alone or migrated deliberately?
