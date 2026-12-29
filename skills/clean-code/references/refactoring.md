@@ -4,6 +4,14 @@ Read this before restructuring existing code: untangling a function or class, re
 
 Smell codes such as `[G23]` refer to the Ch. 17 catalogue and appear only where the case studies cite them.
 
+The book's three case studies, cited below by chapter:
+
+| Chapter | Code | Problem | What was done |
+|---|---|---|---|
+| 14 | `Args`, the author's own command-line argument parser | Fine with one argument type, a mess after three: each new type needed edits in several places | Stopped adding features, then moved each type into its own class in tiny tested steps |
+| 15 | `ComparisonCompactor` from JUnit, which shortens the difference between two strings | Already good and fully tested, with small flaws: prefixed names, a hidden call order, off-by-one adjustments | Small cleanups, several of them later reversed; one exposed a pointless condition |
+| 16 | `SerialDate`, a date class from the JCommon library | Decent code with bugs, and tests that ran about half of it | Wrote new tests, fixed the bugs, then cleaned from top to bottom |
+
 For a single small file, sections 1, 2, 5 and 7 are enough.
 
 ## Contents

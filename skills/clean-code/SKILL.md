@@ -63,9 +63,9 @@ End with one line giving the overall verdict and the single most useful change.
 
 The language's idiom wins over any rule here. Cases that are easy to get wrong:
 
-- **Shell:** `set -e` is off inside a function called from `if`, `!`, `&&` or `||`. End each step with `|| return`, or a refactor can hide a failure. Define functions before calling them.
-- **SQL:** NULL for "unknown" is correct; don't replace it with `0` or `''`. Don't wrap an indexed column in a function to name a condition; use a view or CTE.
-- **C:** keep name prefixes, `goto cleanup`, output buffers and checked return codes. Helpers may need to sit above their callers.
+- **Shell:** `set -e` is off inside a function called from `if`, `!`, `&&` or `||`. End each step with `|| return`, or a refactor can hide a failure. Define functions before calling them. Quote expansions, check required arguments before using them in a path (above all with `rm`), and exit non-zero on bad input.
+- **SQL:** NULL for "unknown" is correct; don't replace it with `0` or `''`. Don't wrap an indexed column in a function to name a condition; use a CTE, or a view if a schema change is in scope. `NOT IN` over a column that can be NULL returns no rows; suggest `NOT EXISTS`.
+- **C:** keep name prefixes, `goto cleanup`, output buffers and checked return codes. Helpers may need to sit above their callers. Look for copies without a length limit and for `atoi`, which hides bad input.
 - **Go:** pass `context.Context` as the first argument. Don't count it or store it in a struct.
 - **React:** put early returns after all hooks.
 - **Functional languages:** read "class" as module. Use tagged results or `Either` for errors, and pattern matching instead of polymorphism.
